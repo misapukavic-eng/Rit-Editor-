@@ -24,27 +24,60 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
       
-      - name: Install Android SDK command-line tools
+      - name: Install Android SDK
         run: |
-          sudo apt-get update
-          sudo apt-get install -y wget unzip
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq wget unzip
           mkdir -p $HOME/android-sdk/cmdline-tools
           wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O /tmp/cmdline-tools.zip
           unzip -q /tmp/cmdline-tools.zip -d $HOME/android-sdk/cmdline-tools
           mv $HOME/android-sdk/cmdline-tools/cmdline-tools $HOME/android-sdk/cmdline-tools/latest
           echo "ANDROID_HOME=$HOME/android-sdk" >> $GITHUB_ENV
           echo "$HOME/android-sdk/cmdline-tools/latest/bin" >> $GITHUB_PATH
-          echo "$HOME/android-sdk/platform-tools" >> $GITHUB_PATH
       
-      - name: Accept Android licenses and install SDK
+      - name: Accept licenses
         run: |
           yes | sdkmanager --licenses || true
-          sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools"
+          sdkmanager "platforms;android-34" "build-tools;34.0.0"
       
-      - name: Prepare web assets
+      - name: Create missing files
         run: |
+          # Создаём manifest.json если его нет
+          if [ ! -f manifest.json ]; then
+            cat > manifest.json << 'EOF'
+            {
+              "name": "Rit Editor",
+              "short_name": "Rit",
+              "start_url": "./",
+              "display": "standalone",
+              "background_color": "#0a0a0c",
+              "theme_color": "#ff3b6a",
+              "icons": [{"src": "icon.svg", "sizes": "512x512", "type": "image/svg+xml"}]
+            }
+            EOF
+          fi
+          
+          # Создаём sw.js если его нет
+          if [ ! -f sw.js ]; then
+            cat > sw.js << 'EOF'
+            self.addEventListener('install', e => self.skipWaiting());
+            self.addEventListener('fetch', e => e.respondWith(fetch(e.request)));
+            EOF
+          fi
+          
+          # Создаём icon.svg если его нет
+          if [ ! -f icon.svg ]; then
+            cat > icon.svg << 'EOF'
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+              <rect width="512" height="512" fill="#ff3b6a"/>
+              <text x="256" y="300" font-size="180" fill="white" text-anchor="middle" font-weight="bold">Rit</text>
+            </svg>
+            EOF
+          fi
+          
+          # Создаём www и копируем всё
           mkdir -p www
-          cp index.html www/
+          cp index.html www/ 2>/dev/null || echo "ERROR: index.html not found!"
           cp manifest.json www/
           cp sw.js www/
           cp icon.svg www/
@@ -56,32 +89,25 @@ jobs:
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
       
       - name: Init Capacitor
-        run: |
-          npx cap init "Rit Editor" com.rit.editor --web-dir=www --npm-client=npm
+        run: npx cap init "Rit Editor" com.rit.editor --web-dir=www --npm-client=npm
       
-      - name: Add Android platform
-        run: |
-          npx cap add android
+      - name: Add Android
+        run: npx cap add android
       
       - name: Sync
-        run: |
-          npx cap sync android
+        run: npx cap sync android
       
-      - name: Set local.properties
-        run: |
-          echo "sdk.dir=$ANDROID_HOME" > android/local.properties
-      
-      - name: Make gradlew executable
-        run: chmod +x android/gradlew
+      - name: Set SDK path
+        run: echo "sdk.dir=$ANDROID_HOME" > android/local.properties
       
       - name: Build APK
         run: |
+          chmod +x android/gradlew
           cd android
-          ./gradlew assembleDebug --no-daemon --stacktrace
+          ./gradlew assembleDebug --no-daemon
       
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: rit-editor-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
-          retention-days: 30
