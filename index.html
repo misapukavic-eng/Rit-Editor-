@@ -1,0 +1,1554 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0c">
+<title>Rit Editor</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",Arial,sans-serif;background:#0a0a0c;color:#fff;touch-action:manipulation}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#app{position:fixed;inset:0;overflow:hidden}
+.screen{position:absolute;inset:0;display:none;flex-direction:column;background:#0a0a0c;overflow:hidden}
+.screen.active{display:flex}
+.screen.home{background:linear-gradient(180deg,#fafafa 0%,#f2f2f7 100%);color:#111}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:none;background:rgba(255,255,255,.08);color:#fff;padding:10px 14px;border-radius:14px;font-size:14px;font-weight:500;cursor:pointer;transition:transform .25s cubic-bezier(.4,0,.2,1),background .25s;position:relative;overflow:hidden;backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);border:1px solid rgba(255,255,255,.1)}
+.btn:active{transform:scale(.95);background:rgba(255,255,255,.15)}
+.btn.primary{background:linear-gradient(135deg,#ff3b6a,#ff7a45);border:none;box-shadow:0 6px 18px rgba(255,59,106,.35)}
+.btn.ghost{background:rgba(255,255,255,.06)}
+.btn.dark{background:#1c1c1e;color:#fff}
+.btn.light{background:#fff;color:#111}
+.ripple{position:absolute;border-radius:50%;background:rgba(255,255,255,.4);transform:scale(0);animation:rip .6s ease-out;pointer-events:none}
+@keyframes rip{to{transform:scale(4);opacity:0}}
+.glass{background:rgba(20,20,24,.55);backdrop-filter:blur(28px) saturate(200%);-webkit-backdrop-filter:blur(28px) saturate(200%);border:1px solid rgba(255,255,255,.15);box-shadow:0 8px 32px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.12);position:relative;overflow:hidden}
+.glass::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.08),transparent 40%);pointer-events:none}
+.glass.light{background:rgba(255,255,255,.7);color:#111;border:1px solid rgba(0,0,0,.06);box-shadow:0 8px 32px rgba(0,0,0,.08)}
+.glass.light::before{background:linear-gradient(180deg,rgba(255,255,255,.6),transparent 40%)}
+/* HOME */
+.home-header{padding:14px 16px;display:flex;align-items:center;justify-content:space-between}
+.logo{font-size:22px;font-weight:800;letter-spacing:-.5px;background:linear-gradient(135deg,#ff3b6a,#ff7a45);-webkit-background-clip:text;background-clip:text;color:transparent}
+.home-scroll{flex:1;overflow-y:auto;padding-bottom:90px;-webkit-overflow-scrolling:touch}
+.banner{margin:8px 16px 16px;border-radius:22px;padding:18px;color:#fff;position:relative;overflow:hidden;min-height:160px;background:linear-gradient(135deg,#1b3a2a,#0f2419),url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200"><defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="%232d5a3d"/><stop offset="1" stop-color="%230f2419"/></linearGradient></defs><rect width="400" height="200" fill="url(%23g)"/><g fill="%23143222" opacity=".8"><polygon points="20,180 50,80 80,180"/><polygon points="70,180 100,60 130,180"/><polygon points="130,180 160,90 190,180"/><polygon points="190,180 220,70 250,180"/><polygon points="250,180 280,85 310,180"/><polygon points="310,180 340,65 370,180"/></g><circle cx="330" cy="50" r="22" fill="%23ffe08a" opacity=".9"/></svg>');background-size:cover;background-position:center}
+.banner h2{font-size:20px;font-weight:700;margin-bottom:4px}
+.banner p{font-size:13px;opacity:.85;margin-bottom:12px}
+.banner-actions{display:flex;gap:8px;flex-wrap:wrap}
+.banner-actions .btn{background:rgba(255,255,255,.18);color:#fff;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.2);padding:8px 12px;font-size:13px}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 16px 16px}
+.card{border-radius:20px;padding:18px;min-height:110px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
+.card.new{background:linear-gradient(135deg,#ff3b6a,#ff7a45);color:#fff}
+.card.photo{background:linear-gradient(135deg,#5e5ce6,#30b0c7);color:#fff}
+.card h3{font-size:16px;font-weight:700}
+.card .ic{font-size:28px}
+.section-title{font-size:15px;font-weight:700;padding:8px 16px;display:flex;justify-content:space-between;align-items:center}
+.section-title .see{font-size:12px;color:#ff3b6a;font-weight:600}
+.recent{display:flex;gap:10px;padding:0 16px 16px;overflow-x:auto;scrollbar-width:none}
+.recent::-webkit-scrollbar{display:none}
+.recent-item{flex:0 0 130px;height:180px;border-radius:16px;overflow:hidden;position:relative;background:#222}
+.recent-item .t{position:absolute;bottom:0;left:0;right:0;padding:8px;background:linear-gradient(transparent,rgba(0,0,0,.7));color:#fff;font-size:11px}
+.recent-item .d{position:absolute;top:6px;right:6px;background:rgba(0,0,0,.5);padding:3px 6px;border-radius:8px;font-size:10px;color:#fff}
+.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 16px 16px}
+.tool{border-radius:18px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:12px;font-weight:500;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);transition:transform .25s cubic-bezier(.4,0,.2,1)}
+.tool:active{transform:scale(.95)}
+.tool .ti{font-size:26px}
+.tabbar{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-around;padding:10px 6px calc(10px + env(safe-area-inset-bottom));background:rgba(255,255,255,.85);backdrop-filter:blur(28px) saturate(200%);-webkit-backdrop-filter:blur(28px) saturate(200%);border-top:1px solid rgba(0,0,0,.06)}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px;color:#8e8e93;font-size:10px;font-weight:500;cursor:pointer}
+.tab.active{color:#ff3b6a}
+.tab .ti{font-size:22px}
+/* EDITOR */
+.editor-top{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;gap:6px}
+.editor-top .btn{padding:8px 10px;font-size:12px}
+.preview-wrap{flex:1;display:flex;align-items:center;justify-content:center;padding:8px;position:relative;min-height:0}
+.preview{position:relative;width:100%;max-width:100%;aspect-ratio:9/16;max-height:100%;background:#000;border-radius:18px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+.preview video,.preview canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.preview .overlay-text{position:absolute;left:0;right:0;text-align:center;color:#fff;font-weight:700;text-shadow:0 2px 6px rgba(0,0,0,.6);pointer-events:none}
+.preview .sticker{position:absolute;font-size:48px;cursor:grab;touch-action:none}
+.preview .fx-layer{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen}
+.preview-controls{display:flex;justify-content:center;gap:14px;padding:8px;align-items:center}
+.timer{font-size:12px;color:#bbb;font-variant-numeric:tabular-nums}
+.timeline-wrap{padding:6px 10px 10px;background:rgba(255,255,255,.03);border-top:1px solid rgba(255,255,255,.06)}
+.tl-tools{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+.tl-tools .btn{padding:6px 10px;font-size:11px}
+.tl-tools .new{background:linear-gradient(135deg,#ff3b6a,#ff7a45);color:#fff;border:none}
+.track{position:relative;height:60px;background:rgba(255,255,255,.05);border-radius:10px;overflow:hidden;margin-bottom:8px;border:1px solid rgba(255,255,255,.08)}
+.track .thumbs{position:absolute;inset:0;display:flex}
+.track .thumb{flex:1;height:100%;background-size:cover;background-position:center;border-right:1px solid rgba(0,0,0,.3)}
+.track .add-clip{position:absolute;right:0;top:0;bottom:0;width:40px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.1);color:#fff;font-size:20px;cursor:pointer}
+.playhead{position:absolute;top:-4px;bottom:-4px;width:2px;background:#ff3b6a;left:30%;pointer-events:none;box-shadow:0 0 6px #ff3b6a}
+.playhead::before{content:"";position:absolute;top:-6px;left:-5px;width:12px;height:12px;background:#ff3b6a;border-radius:50%}
+.add-row{display:flex;gap:8px}
+.add-row .btn{flex:1;font-size:12px;padding:10px}
+.editor-tabs{display:flex;overflow-x:auto;scrollbar-width:none;padding:8px 10px;gap:6px;background:rgba(255,255,255,.03);border-top:1px solid rgba(255,255,255,.06)}
+.editor-tabs::-webkit-scrollbar{display:none}
+.etab{flex:0 0 auto;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.06);font-size:12px;color:#ddd;white-space:nowrap;cursor:pointer}
+.etab.active{background:linear-gradient(135deg,#ff3b6a,#ff7a45);color:#fff}
+/* SHEETS */
+.sheet{position:fixed;inset:0;display:none;z-index:50}
+.sheet.open{display:block}
+.sheet-bg{position:absolute;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;animation:fi .25s forwards}
+@keyframes fi{to{opacity:1}}
+.sheet-body{position:absolute;left:0;right:0;bottom:0;max-height:78vh;border-radius:24px 24px 0 0;padding:14px 16px calc(18px + env(safe-area-inset-bottom));transform:translateY(100%);animation:su .3s cubic-bezier(.4,0,.2,1) forwards;overflow-y:auto}
+@keyframes su{to{transform:translateY(0)}}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.sheet-head h3{font-size:17px;font-weight:700}
+.sheet-close{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px}
+.row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.06);gap:10px}
+.row label{font-size:14px;flex:1}
+.row input[type=range]{flex:1;accent-color:#ff3b6a}
+.row input[type=color]{width:40px;height:30px;border:none;border-radius:8px;background:transparent}
+.row select,.row input[type=text],.row input[type=number]{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:8px 10px;font-size:13px;min-width:90px}
+.row input[type=checkbox]{accent-color:#ff3b6a;width:20px;height:20px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{padding:8px 12px;border-radius:14px;background:rgba(255,255,255,.08);font-size:12px;cursor:pointer;border:1px solid rgba(255,255,255,.08)}
+.chip.active{background:linear-gradient(135deg,#ff3b6a,#ff7a45);border-color:transparent;color:#fff}
+.swatches{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin:8px 0}
+.sw{width:100%;aspect-ratio:1;border-radius:50%;cursor:pointer;border:2px solid transparent}
+.sw.active{border-color:#fff}
+/* SETTINGS */
+.stabs{display:flex;overflow-x:auto;scrollbar-width:none;padding:10px 12px;gap:6px;background:rgba(255,255,255,.03);border-bottom:1px solid rgba(255,255,255,.06)}
+.stabs::-webkit-scrollbar{display:none}
+.stab{flex:0 0 auto;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.06);font-size:12px;color:#ddd;white-space:nowrap;cursor:pointer}
+.stab.active{background:linear-gradient(135deg,#ff3b6a,#ff7a45);color:#fff}
+.settings-body{flex:1;overflow-y:auto;padding:10px 14px 80px}
+/* Drinks */
+.drinks-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding:14px}
+.drink{border-radius:18px;padding:16px;min-height:130px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;position:relative;overflow:hidden}
+.drink h4{font-size:15px;font-weight:700}
+.drink small{font-size:11px;opacity:.85}
+.drink .em{font-size:34px;align-self:flex-end}
+.drink.cola{background:linear-gradient(135deg,#6b0014,#2a0008);color:#fff}
+.drink.sprite{background:linear-gradient(135deg,#1ea84a,#0a5020);color:#fff}
+.drink.fanta{background:linear-gradient(135deg,#ff8a1f,#a84a00);color:#fff}
+.drink.rain{background:linear-gradient(135deg,#3aa9e8,#0a4060);color:#fff}
+.drink.beer{background:linear-gradient(135deg,#e6b84a,#6b4a00);color:#fff}
+.drink.vodka{background:linear-gradient(135deg,#e8eef5,#6b7a90);color:#111}
+.drink.wine{background:linear-gradient(135deg,#6b0020,#2a0010);color:#fff}
+/* particles */
+#particles{position:fixed;inset:0;pointer-events:none;z-index:40}
+/* search */
+.search-wrap{padding:14px}
+.search-wrap input{width:100%;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.1);font-size:14px}
+.suggest{padding:10px 14px}
+.suggest div{padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.04);margin-bottom:6px;font-size:13px}
+/* toast */
+#toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:rgba(20,20,24,.85);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);color:#fff;padding:10px 16px;border-radius:14px;font-size:13px;z-index:200;opacity:0;transition:opacity .25s;pointer-events:none;border:1px solid rgba(255,255,255,.1)}
+#toast.show{opacity:1}
+/* export progress */
+#exportProgress{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:300;background:rgba(0,0,0,.7);backdrop-filter:blur(10px)}
+#exportProgress.show{display:flex}
+#exportProgress .box{width:80%;max-width:320px;padding:20px;border-radius:20px;text-align:center}
+.bar{height:8px;background:rgba(255,255,255,.1);border-radius:4px;overflow:hidden;margin:12px 0}
+.bar>div{height:100%;background:linear-gradient(90deg,#ff3b6a,#ff7a45);width:0%;transition:width .2s}
+/* filter preview */
+.fx-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.fx-item{aspect-ratio:1;border-radius:12px;background:#222;display:flex;align-items:flex-end;justify-content:center;padding:6px;font-size:10px;color:#fff;cursor:pointer;position:relative;overflow:hidden}
+.fx-item.active{outline:2px solid #ff3b6a}
+/* sticker panel */
+.stk-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stk-item{aspect-ratio:1;border-radius:12px;background:rgba(255,255,255,.06);display:flex;align-items:center;justify-content:center;font-size:34px;cursor:pointer}
+.stk-item:active{transform:scale(.92)}
+/* emoji */
+.emoji-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.emoji-grid div{font-size:24px;text-align:center;padding:6px;cursor:pointer;border-radius:8px}
+.emoji-grid div:active{background:rgba(255,255,255,.1)}
+/* format */
+.fmt-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.fmt-item{aspect-ratio:1;border-radius:12px;background:rgba(255,255,255,.06);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;font-size:11px}
+.fmt-item .r{border:2px solid rgba(255,255,255,.4);border-radius:4px}
+.fmt-item.active{background:linear-gradient(135deg,#ff3b6a,#ff7a45);color:#fff}
+.fmt-item.active .r{border-color:#fff}
+/* bg */
+.bg-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.bg-item{aspect-ratio:1;border-radius:12px;cursor:pointer;border:2px solid transparent}
+.bg-item.active{border-color:#ff3b6a}
+/* scroll */
+::-webkit-scrollbar{width:0;height:0}
+/* small helpers */
+.hint{font-size:11px;color:#8e8e93;margin-top:4px}
+.badge{display:inline-block;padding:2px 6px;border-radius:6px;background:#ff3b6a;color:#fff;font-size:9px;font-weight:700;margin-left:4px;vertical-align:middle}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- HOME -->
+<div id="screen-home" class="screen home active">
+  <div class="home-header">
+    <div class="logo">Rit Editor</div>
+    <div style="display:flex;gap:6px">
+      <button class="btn light" onclick="openScreen('screen-search')">🔍</button>
+    </div>
+  </div>
+  <div class="home-scroll">
+    <div class="banner">
+      <h2>Клипы до 45 секунд</h2>
+      <p>HappyWan в ИИ-видео · создавай магию за секунды</p>
+      <div class="banner-actions">
+        <button class="btn" onclick="openSheet('sheet-settings')">⚙️ Настройки</button>
+        <button class="btn" onclick="openScreen('screen-drinks')">🥤 Напитки</button>
+        <button class="btn" onclick="openScreen('screen-search')">🔍 Поиск</button>
+      </div>
+    </div>
+    <div class="cards">
+      <div class="card new" onclick="openEditor()">
+        <div class="ic">➕</div>
+        <h3>Новое видео</h3>
+      </div>
+      <div class="card photo" onclick="toast('Редактор фото скоро')">
+        <div class="ic">🖼</div>
+        <h3>Редактировать фото</h3>
+      </div>
+    </div>
+    <div class="section-title">Недавние <span class="see">Все ›</span></div>
+    <div class="recent" id="recentList"></div>
+    <div class="section-title">Инструменты</div>
+    <div class="tools">
+      <div class="tool" onclick="openEditor()"><div class="ti">🎬</div>Автомонтаж</div>
+      <div class="tool" onclick="toast('Ретушь лица')"><div class="ti">✨</div>Ретушь</div>
+      <div class="tool" onclick="openSheet('sheet-ai')"><div class="ti">🤖</div>ИИ-генератор</div>
+      <div class="tool" onclick="toast('Инструменты для фото')"><div class="ti">🖌</div>Для фото</div>
+      <div class="tool" onclick="toast('Съёмка и запись')"><div class="ti">🎥</div>Съёмка</div>
+      <div class="tool" onclick="toast('Автоулучшение применено')"><div class="ti">🪄</div>Автоулучшение</div>
+      <div class="tool" onclick="toast('Создание обложки')"><div class="ti">🎨</div>Обложка</div>
+      <div class="tool" onclick="toast('Автосубтитры')"><div class="ti">💬</div>Субтитры</div>
+      <div class="tool" onclick="toast('ИИ-обрезка')"><div class="ti">✂️</div>ИИ-обрезка<span class="badge">New</span></div>
+    </div>
+    <div style="height:30px"></div>
+  </div>
+  <div class="tabbar">
+    <div class="tab active" onclick="openEditor()"><div class="ti">✂️</div>Изменить</div>
+    <div class="tab" onclick="toast('Шаблоны')"><div class="ti">📚</div>Шаблоны</div>
+    <div class="tab" onclick="openSheet('sheet-ai')"><div class="ti">🧠</div>Мир ИИ</div>
+    <div class="tab" onclick="toast('Библиотека')"><div class="ti">📁</div>Библиотека</div>
+    <div class="tab" onclick="openSheet('sheet-me')"><div class="ti">👤</div>Я</div>
+  </div>
+</div>
+
+<!-- EDITOR -->
+<div id="screen-editor" class="screen">
+  <div class="editor-top glass">
+    <button class="btn ghost" onclick="closeEditor()">✕</button>
+    <button class="btn ghost" onclick="toast('Поиск по проекту')">🔍</button>
+    <button class="btn ghost" onclick="toast('UHD от ИИ')">💎 UHD ▾</button>
+    <button class="btn primary" onclick="exportVideo()">📤 Экспорт</button>
+  </div>
+  <div class="preview-wrap">
+    <div class="preview" id="preview">
+      <video id="videoEl" playsinline muted loop></video>
+      <canvas id="fxCanvas" style="display:none"></canvas>
+      <div class="overlay-text" id="overlayText" style="display:none;top:20%;font-size:24px"></div>
+      <div id="stickersLayer"></div>
+      <div class="fx-layer" id="fxLayer"></div>
+    </div>
+  </div>
+  <div class="preview-controls">
+    <button class="btn ghost" onclick="togglePreviewSize()">⤢</button>
+    <button class="btn ghost" id="playBtn" onclick="togglePlay()">▶</button>
+    <button class="btn ghost" onclick="restartVideo()">⟲</button>
+    <div class="timer" id="timer">00:00 / 00:00</div>
+  </div>
+  <div class="timeline-wrap">
+    <div class="tl-tools">
+      <button class="btn" onclick="toggleMute()">🔊 <span id="muteLabel">Звук</span></button>
+      <button class="btn new" onclick="toast('ИИ-обрезка')">ИИ-обрезка<span class="badge">New</span></button>
+      <button class="btn" onclick="toast('Обложка')">🖼 Обложка</button>
+    </div>
+    <div class="track" id="track">
+      <div class="thumbs" id="thumbs"></div>
+      <div class="add-clip" onclick="toast('Добавить клип')">+</div>
+      <div class="playhead" id="playhead"></div>
+    </div>
+    <div class="add-row">
+      <button class="btn" onclick="loadAudio()">🎵 + Добавить аудио</button>
+      <button class="btn" onclick="openTab('text')">🔤 + Добавить текст</button>
+    </div>
+  </div>
+  <div class="editor-tabs" id="editorTabs">
+    <div class="etab active" data-tab="edit" onclick="openTab('edit')">Изменить</div>
+    <div class="etab" data-tab="audio" onclick="openTab('audio')">Звук</div>
+    <div class="etab" data-tab="text" onclick="openTab('text')">Текст</div>
+    <div class="etab" data-tab="fx" onclick="openTab('fx')">Эффекты</div>
+    <div class="etab" data-tab="overlay" onclick="openTab('overlay')">Наложение</div>
+    <div class="etab" data-tab="subs" onclick="openTab('subs')">Субтитры</div>
+    <div class="etab" data-tab="filters" onclick="openTab('filters')">Фильтры</div>
+    <div class="etab" data-tab="stickers" onclick="openTab('stickers')">Стикеры</div>
+    <div class="etab" data-tab="bg" onclick="openTab('bg')">Фон</div>
+    <div class="etab" data-tab="format" onclick="openTab('format')">Формат</div>
+  </div>
+</div>
+
+<!-- SETTINGS -->
+<div id="screen-settings" class="screen">
+  <div class="editor-top glass">
+    <button class="btn ghost" onclick="openScreen('screen-home')">✕</button>
+    <div style="font-weight:700">Настройки</div>
+    <button class="btn ghost" onclick="toast('Сохранено')">✓</button>
+  </div>
+  <div class="stabs" id="settingsTabs">
+    <div class="stab active" data-st="ui" onclick="openSettingsTab('ui')">Интерфейс</div>
+    <div class="stab" data-st="export" onclick="openSettingsTab('export')">Экспорт</div>
+    <div class="stab" data-st="editor" onclick="openSettingsTab('editor')">Редактор</div>
+    <div class="stab" data-st="color" onclick="openSettingsTab('color')">Цвет</div>
+    <div class="stab" data-st="effects" onclick="openSettingsTab('effects')">Эффекты</div>
+    <div class="stab" data-st="audio" onclick="openSettingsTab('audio')">Аудио</div>
+    <div class="stab" data-st="ai" onclick="openSettingsTab('ai')">ИИ</div>
+    <div class="stab" data-st="season" onclick="openSettingsTab('season')">Сезон</div>
+    <div class="stab" data-st="drink" onclick="openSettingsTab('drink')">Напиток</div>
+  </div>
+  <div class="settings-body" id="settingsBody"></div>
+</div>
+
+<!-- DRINKS -->
+<div id="screen-drinks" class="screen">
+  <div class="editor-top glass">
+    <button class="btn ghost" onclick="openScreen('screen-home')">✕</button>
+    <div style="font-weight:700">🥤 Напитки</div>
+    <div style="width:40px"></div>
+  </div>
+  <div style="flex:1;overflow-y:auto">
+    <div class="drinks-grid">
+      <div class="drink cola" onclick="setDrink('cola')"><div><h4>Кола</h4><small>Тёмно-красные пузыри</small></div><div class="em">🥤</div></div>
+      <div class="drink sprite" onclick="setDrink('sprite')"><div><h4>Спрайт</h4><small>Зелёные пузырьки</small></div><div class="em">🍏</div></div>
+      <div class="drink fanta" onclick="setDrink('fanta')"><div><h4>Фанта</h4><small>Оранжевые искры</small></div><div class="em">🍊</div></div>
+      <div class="drink rain" onclick="setDrink('rain')"><div><h4>Дождевой</h4><small>Голубые капли</small></div><div class="em">💧</div></div>
+      <div class="drink beer" onclick="setDrink('beer')"><div><h4>Пиво</h4><small>Золотые пузыри</small></div><div class="em">🍺</div></div>
+      <div class="drink vodka" onclick="setDrink('vodka')"><div><h4>Водка</h4><small>Белые искры</small></div><div class="em">🍸</div></div>
+      <div class="drink wine" onclick="setDrink('wine')"><div><h4>Вино</h4><small>Бордовые капли</small></div><div class="em">🍷</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- SEARCH -->
+<div id="screen-search" class="screen">
+  <div class="editor-top glass">
+    <button class="btn ghost" onclick="openScreen('screen-home')">✕</button>
+    <div style="font-weight:700">🔍 Поиск</div>
+    <div style="width:40px"></div>
+  </div>
+  <div class="search-wrap">
+    <input type="text" placeholder="Шаблоны, эффекты, музыка..." oninput="searchQuery(this.value)">
+  </div>
+  <div class="suggest" id="suggestList">
+    <div onclick="toast('Открываю шаблон')">🎬 Трендовые шаблоны</div>
+    <div onclick="toast('Открываю музыку')">🎵 Популярная музыка</div>
+    <div onclick="toast('Открываю эффекты')">✨ ИИ-эффекты</div>
+    <div onclick="toast('Открываю переходы')">🔀 Переходы</div>
+    <div onclick="toast('Открываю стикеры')">🎭 Стикеры</div>
+  </div>
+</div>
+
+<!-- SHEETS -->
+<div class="sheet" id="sheet-settings">
+  <div class="sheet-bg" onclick="closeSheet('sheet-settings')"></div>
+  <div class="sheet-body glass">
+    <div class="sheet-head"><h3>Настройки</h3><div class="sheet-close" onclick="closeSheet('sheet-settings')">✕</div></div>
+    <div class="row"><label>Открыть все настройки</label><button class="btn primary" onclick="closeSheet('sheet-settings');openScreen('screen-settings')">Открыть ›</button></div>
+    <div class="row"><label>Сезон</label><select onchange="setSeason(this.value)"><option value="winter">Зима</option><option value="spring">Весна</option><option value="summer">Лето</option><option value="autumn">Осень</option></select></div>
+    <div class="row"><label>Напиток</label><select onchange="setDrink(this.value)"><option value="none">Нет</option><option value="cola">Кола</option><option value="sprite">Спрайт</option><option value="fanta">Фанта</option><option value="rain">Дождевой</option><option value="beer">Пиво</option><option value="vodka">Водка</option><option value="wine">Вино</option></select></div>
+  </div>
+</div>
+
+<div class="sheet" id="sheet-ai">
+  <div class="sheet-bg" onclick="closeSheet('sheet-ai')"></div>
+  <div class="sheet-body glass">
+    <div class="sheet-head"><h3>🤖 ИИ-генератор</h3><div class="sheet-close" onclick="closeSheet('sheet-ai')">✕</div></div>
+    <div class="row"><label>Промпт</label><input type="text" placeholder="Опиши видео..."></div>
+    <div class="row"><label>Стиль</label><select><option>Кинематограф</option><option>Аниме</option><option>Реализм</option><option>3D</option><option>Комикс</option></select></div>
+    <div class="row"><label>Длительность</label><select><option>5 сек</option><option>10 сек</option><option>15 сек</option><option>30 сек</option><option>45 сек</option></select></div>
+    <div class="row"><label>Разрешение</label><select><option>720p</option><option>1080p</option><option>4K</option></select></div>
+    <button class="btn primary" style="width:100%;margin-top:10px" onclick="toast('ИИ генерирует...')">✨ Сгенерировать</button>
+  </div>
+</div>
+
+<div class="sheet" id="sheet-me">
+  <div class="sheet-bg" onclick="closeSheet('sheet-me')"></div>
+  <div class="sheet-body glass">
+    <div class="sheet-head"><h3>👤 Я</h3><div class="sheet-close" onclick="closeSheet('sheet-me')">✕</div></div>
+    <div class="row"><label>Профиль</label><span style="color:#8e8e93">Гость</span></div>
+    <div class="row"><label>Мои проекты</label><span style="color:#8e8e93">0</span></div>
+    <div class="row"><label>История</label><span style="color:#8e8e93">›</span></div>
+    <div class="row"><label>Настройки</label><button class="btn" onclick="closeSheet('sheet-me');openScreen('screen-settings')">Открыть</button></div>
+    <div class="row"><label>О приложении</label><span style="color:#8e8e93">v1.0</span></div>
+  </div>
+</div>
+
+<!-- EDIT TABS SHEETS -->
+<div class="sheet" id="sheet-edit">
+  <div class="sheet-bg" onclick="closeSheet('sheet-edit')"></div>
+  <div class="sheet-body glass">
+    <div class="sheet-head"><h3>Изменить</h3><div class="sheet-close" onclick="closeSheet('sheet-edit')">✕</div></div>
+    <div class="row"><label>Обрезка (start, сек)</label><input type="number" step="0.1" value="0" onchange="setTrim('start',this.value)"></div>
+    <div class="row"><label>Обрезка (end, сек)</label><input type="number" step="0.1" value="10" onchange="setTrim('end',this.value)"></div>
+    <div class="row"><label>Скорость</label><input type="range" min="0.25" max="3" step="0.05" value="1" oninput="setSpeed(this.value)"><span id="speedVal">1x</span></div>
+    <div class="row"><label>Поворот</label><div class="chips" id="rotChips">
+      <div class="chip active" onclick="setRot(0,this)">0°</div>
+      <div class="chip" onclick="setRot(90,this)">90°</div>
+      <div class="chip" onclick="setRot(180,this)">180°</div>
+      <div class="chip" onclick="setRot(270,this)">270°</div>
+    </div></div>
+    <div class="row"><label>Кроп</label><select onchange="setCrop(this.value)"><option value="none">Нет</option><option value="face">По лицу</option><option value="obj">По объекту</option><option value="auto">Авто</option></select></div>
+    <div class="row"><label>Зеркало X</label><input type="checkbox" onchange="setMirror('x',this.checked)"></div>
+    <div class="row"><label>Зеркало Y</label><input type="checkbox" onchange="setMirror('y',this.checked)"></div>
+    <div class="row"><label>Стабилизация</label><input type="range" min="0" max="100" value="0" oninput="setStab(this.value)"></div>
+    <div class="row"><label>Реверс</label><input type="checkbox" onchange="setReverse(this.checked)"></div>
+    <div class="row"><label>Масштаб</label><input type="range" min="0.5" max="3" step="0.05" value="1" oninput="setScale(this.value)"></div>
+    <div class="row"><label>Позиция X</label><input type="range" min="-100" max="100" value="0" oninput="setPos('x',this.value)"></div>
+    <div class="row"><label>Позиция Y</label><input type="range" min="-100" max="100" value="0" oninput="setPos('y',this.value)"></div>
+  </div>
+</div>
+
+<div class="sheet" id="sheet-audio">
+  <div class="sheet-bg" onclick="closeSheet('sheet-audio')"></div>
+  <div class="sheet-body glass">
+    <div class="sheet-head"><h3>Звук</h3><div class="sheet-close" onclick="closeSheet('sheet-audio')">✕</div></div>
+    <div class="row"><label>Загрузить аудио</label><input type="file" accept="audio/*" onchange="loadAudioFile(this.files[0])"></div>
+    <audio id="audioEl" style="display:none"></audio>
+    <div class="row"><label>Громкость видео</label><input type="range" min="0" max="2" step="0.05" value="1" oninput="setVideoVol(this.value)"></div>
+    <div class="row"><label>Громкость аудио</label><input type="range" min="0" max="2" step="0.05" value="1" oninput="setAudioVol(this.value)"></div>
+    <div class="row"><label>Mute видео</label><input type="checkbox" onchange="setVideoMute(this.checked)"></div>
+    <div class="row"><label>Эхо</label><input type="range" min="0" max="100" value="0"></div>
+    <div class="row"><label>Реверс аудио</label><input type="checkbox"></div>
+    <div class="row"><label>Басы</label><input type="range" min="-20" max="20" value="0"></div>
+    <div class="row"><label>Высокие</label><input type="range" min="-20" max="20" value="0"></div>
+    <div class="row"><label>Скорость аудио</label><input type="range" min="0.5" max="2" step="0.05" value="1"></div>
+    <div class="row"><label>Loop</label><input type="checkbox"></div>
+    <div class="row"><label>Fade in (сек)</label><input type="number" step="0.1" value="0"></div>
+    <div class="row"><label>Fade out (сек)</label><input type="number" step="0.1" value="0"></div>
+    <div class="row"><label>Моно/Стерео</label><select><option>Стерео</option><option>Моно</option></select></div>
+    <div class="row"><label>Нормализация</label><input type="checkbox"></div>
+  </div>
+</div>
+
+<div class="sheet" id="sheet-text">
+  <div class="sheet-bg" onclick="closeSheet('sheet-text')"></div>
+  <div class="sheet-body glass">
+    <div class="sheet-head"><h3>Текст</h3><div class="sheet-close" onclick="closeSheet('sheet-text')">✕</div></div>
+    <div class="row"><label>Текст</label><input type="text" id="textInput" value="Rit Editor" oninput="setText(this.value)"></div>
+    <div class="row"><label>Показать</label><input type="checkbox" checked onchange="toggleText(this.checked)"></div>
+    <div class="row"><label>Размер</label><input type="range" min="12" max="80" value="24" oninput="setTextStyle('fontSize',this.value+'px')"></div>
+    <div class="row"><label>Цвет</label><input type="color" value="#ffffff" oninput="setTextStyle('color',this.value)"></div>
+    <div class="row"><label>Шрифт</label><select onchange="setTextStyle('fontFamily',this.value)"><option>-apple-system</option><option>Georgia</option><option>Courier New</option><option>Impact</option><option>Comic Sans MS</option></select></div>
+    <div class="row"><label>Тень</label><input type="range" min="0" max="20" value="2" oninput="setTextShadow(this.value)"></div>
+    <div class="row"><label>Обводка</label><input type="range" min="0" max="10" value="0" oninput="setTextStroke(this.value)"></div>
+    <div class="row"><label>Фон</label><input type="color" value="#000000" oninput="setTextBg(this.value)"></div>
+    <div class="row"><label>Прозрачность фона</label><input type="range" min="0" max="100" value="0" oninput="setTextBgAlpha(this.value)"></div>
+    <div class="row"><label>Позиция Y</label><input type="range" min="0" max="100" value="20" oninput="setTextPos(this.value)"></div>
+    <div class="row"><label>Выравнивание</label><select onchange="setTextStyle('textAlign',this.value)"><option value="center">Центр</option><option value="left">Лево</option><option value="right">Право</option></select></div>
+    <div class="row"><label>Интервал</label><input type="range" min="0" max="20" value="0" oninput="setTextStyle('letterSpacing',this.value+'px')"></div>
+    <div class="row"><label>Наклон</label><input type="checkbox" onchange="setTextStyle('fontStyle',this.checked?'italic':'normal')"></div>
+    <div class="row"><label>Жирный</label><input type="checkbox" onchange="setTextStyle('fontWeight',this.checked?'800':'500')"></div>
+    <div class="row"><label>Анимация</label><select onchange="setTextAnim(this.value)"><option value="none">Нет</option><option value="fade">Появление</option><option value="slide">Слайд</option><option value="zoom">Зум</option><option value="bounce">Прыжок</option></select></div>
+  </div>
+</div>
+
+<div class="sheet" id="sheet-fx">
+  <div class="sheet-bg" onclick="closeSheet('sheet-fx')"></div>
+  <div class="sheet-body glass">
+    <div class="sheet-head"><h3>Эффекты</h3><div class="sheet-close" onclick="closeSheet('sheet-fx')">✕</div></div>
+    <div class="fx-grid" id="fxGrid"></div>
+    <div class="row"><label>Яркость</label><input type="range" min="50" max="200" value="100" oninput="setFxVal('brightness',this.value)"></div>
+    <div class="row"><label>Контраст</label><input type="range" min="50" max="200" value="100" oninput="setFxVal('contrast',this.value)"></div>
+    <div class="row"><label>Насыщенность</label><input type="range" min="0" max="300" value="100" oninput="setFxVal('saturate',this.value)"></div>
+    <div class="row"><label>Оттенок</label><input type="range" min="0" max="360" value="0" oninput="setFxVal('hue',this.value)"></div>
+  </div>
+</div>
+
+<div class="sheet" id="sheet-overlay">
+  <div class="sheet-bg" onclick="closeSheet('sheet-overlay')"></div>
+  <div class="sheet-body glass">
+    <div class="sheet-head"><h3>Наложение</h3><div class="sheet-close" onclick="closeSheet('sheet-overlay')">✕</div></div>
+    <div class="row"><label>Файл</label><input type="file" accept="image/*,video/*" onchange="loadOverlay(this.files[0])"></div>
+    <div class="row"><label>Прозрачность</label><input type="range" min="0" max="100" value="100" oninput="setOverlay('opacity',this.value/100)"></div>
+    <div class="row"><label>Масштаб</label><input type="range" min="10" max="300" value="100" oninput="setOverlay('scale',this.value/100)"></div>
+    <div class="row"><label>Поворот</label><input type="range" min="0" max="360" value="0" oninput="setOverlay('rot',this.value)"></div>
+    <div class="row"><label>Позиция X</label><input type="range" min="-100" max="100" value="0" oninput="setOverlay('x',this.value)"></div>
+    <div class="row"><label>Позиция Y</label><input type="range" min="-100" max="100" value="0" oninput="setOverlay('y',this.value)"></div>
+    <div class="row"><label>Режим смешивания</label><select onchange="setOverlay('blend',this.value)"><option>normal</option><option>multiply</option><option>screen</option><option>overlay</option><option>lighten</option><option>darken</option></select></div>
+    <div class="row"><label>Удалить</label><button class="btn" onclick="removeOverlay()">Удалить</button></div>
+    <div class="row"><label>Очистить всё</label><button class="btn" onclick="clearOverlay()">Очистить</button></div>
+  </div>
+</div>
+
+<div class="sheet" id="sheet-subs">
+  <div class="sheet-bg" onclick="closeSheet('sheet-subs')"></div>
+  <div class="sheet-body glass">
+    <div class="sheet-head"><h3>Субтитры</h3><div class="sheet-close" onclick="closeSheet('sheet-subs')">✕</div></div>
+    <div class="row"><label>Текст</label><input type="text" placeholder="Текст субтитров"></div>
+    <div class="row"><label>Авто (из аудио)</label><button class="btn primary" onclick="toast('Распознаю речь...')">🎤 Авто</button></div>
+    <div class="row"><label>Цвет</label><input type="color" value="#ffffff"></div>
+    <div class="row"><label>Размер</label><input type="range" min="12" max="60" value="20"></div>
+    <div class="row"><label>Фон</label><input type="color" value="#000000"></div>
+    <div class="row"><label>Позиция</label><select><option>Внизу</option><option>Вверху</option><option>Центр</option></select></div>
+    <div class="row"><label>Язык</label><select><option>Русский</option><option>English</option><option>Español</option><option>Français</option></select></div>
+    <div class="row"><label>Стиль</label><select><option>Классика</option><option>Karaoke</option><option>Караоке-слово</option><option>Тень</option></select></div>
+  </div>
+</div>
+
+<div class="sheet" id="sheet-filters">
+  <div class="sheet-bg" onclick="closeSheet('sheet-filters')"></div>
+  <div class="sheet-body glass">
+    <div class="sheet-head"><h3>Фильтры</h3><div class="sheet-close" onclick="closeSheet('sheet-filters')">✕</div></div>
+    <div class="fx-grid" id="filtersGrid"></div>
+  </div>
+</div>
+
+<div class="sheet" id="sheet-stickers">
+  <div class="sheet-bg" onclick="closeSheet('sheet-stickers')"></div>
+  <div class="sheet-body glass">
+    <div class="sheet-head"><h3>Стикеры</h3><div class="sheet-close" onclick="closeSheet('sheet-stickers')">✕</div></div>
+    <div class="stk-grid" id="stkGrid"></div>
+    <div style="margin-top:14px;font-size:13px;font-weight:600">Эмодзи</div>
+    <div class="emoji-grid" id="emojiGrid"></div>
+    <div class="hint">Перетаскивай стикеры. Двойной тап — удалить.</div>
+  </div>
+</div>
+
+<div class="sheet" id="sheet-bg">
+  <div class="sheet-bg" onclick="closeSheet('sheet-bg')"></div>
+  <div class="sheet-body glass">
+    <div class="sheet-head"><h3>Фон</h3><div class="sheet-close" onclick="closeSheet('sheet-bg')">✕</div></div>
+    <div class="swatches" id="bgSwatches"></div>
+    <div style="font-size:13px;font-weight:600;margin:10px 0">Градиенты</div>
+    <div class="bg-grid" id="bgGrads"></div>
+    <div class="row"><label>Размытие</label><input type="range" min="0" max="40" value="0" oninput="setBgBlur(this.value)"></div>
+    <div class="row"><label>Прозрачность</label><input type="range" min="0" max="100" value="100" oninput="setBgAlpha(this.value)"></div>
+    <div class="row"><label>Картинка</label><input type="file" accept="image/*" onchange="setBgImage(this.files[0])"></div>
+  </div>
+</div>
+
+<div class="sheet" id="sheet-format">
+  <div class="sheet-bg" onclick="closeSheet('sheet-format')"></div>
+  <div class="sheet-body glass">
+    <div class="sheet-head"><h3>Формат</h3><div class="sheet-close" onclick="closeSheet('sheet-format')">✕</div></div>
+    <div class="fmt-grid" id="fmtGrid"></div>
+  </div>
+</div>
+
+<canvas id="particles"></canvas>
+<div id="toast"></div>
+<div id="exportProgress">
+  <div class="box glass">
+    <div style="font-size:16px;font-weight:700">Экспорт видео</div>
+    <div class="bar"><div id="exportBar"></div></div>
+    <div id="exportStatus" style="font-size:12px;color:#bbb">0%</div>
+  </div>
+</div>
+
+</div>
+
+<script>
+/* ================= STATE ================= */
+const state = {
+  season: 'winter',
+  drink: 'none',
+  videoSrc: null,
+  trimStart: 0,
+  trimEnd: 10,
+  speed: 1,
+  rot: 0,
+  mirrorX: false,
+  mirrorY: false,
+  scale: 1,
+  posX: 0,
+  posY: 0,
+  stab: 0,
+  reverse: false,
+  crop: 'none',
+  text: { show:false, text:'Rit Editor', fontSize:'24px', color:'#ffffff', fontFamily:'-apple-system', shadow:2, stroke:0, bg:'#000000', bgAlpha:0, top:'20%', textAlign:'center', letterSpacing:'0px', fontStyle:'normal', fontWeight:'500', anim:'none' },
+  fx: { name:'none', brightness:100, contrast:100, saturate:100, hue:0 },
+  filter: 'none',
+  overlay: { el:null, opacity:1, scale:1, rot:0, x:0, y:0, blend:'normal' },
+  stickers: [],
+  bg: { color:'#000000', alpha:1, blur:0, image:null },
+  format: '9:16',
+  audioFile: null,
+  audioVol: 1,
+  videoVol: 1,
+  videoMute: false,
+  settings: {}
+};
+
+/* ================= NAV ================= */
+function openScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if(id==='screen-settings') renderSettings();
+}
+function openSheet(id){ document.getElementById(id).classList.add('open'); }
+function closeSheet(id){ document.getElementById(id).classList.remove('open'); }
+function openEditor(){ openScreen('screen-editor'); initEditor(); }
+function closeEditor(){ openScreen('screen-home'); }
+function openTab(t){
+  document.querySelectorAll('.etab').forEach(e=>e.classList.toggle('active',e.dataset.tab===t));
+  const map={edit:'sheet-edit',audio:'sheet-audio',text:'sheet-text',fx:'sheet-fx',overlay:'sheet-overlay',subs:'sheet-subs',filters:'sheet-filters',stickers:'sheet-stickers',bg:'sheet-bg',format:'sheet-format'};
+  openSheet(map[t]);
+}
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;
+  t.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t=setTimeout(()=>t.classList.remove('show'),1800);
+}
+
+/* ================= RIPPLE ================= */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('.btn,.tool,.card,.tab,.etab,.stab,.chip,.sw,.stk-item,.emoji-grid div,.fmt-item,.bg-item,.fx-item,.drink,.recent-item');
+  if(!b) return;
+  const r=b.getBoundingClientRect();
+  const sp=document.createElement('span');
+  sp.className='ripple';
+  const sz=Math.max(r.width,r.height);
+  sp.style.width=sp.style.height=sz+'px';
+  sp.style.left=(e.clientX-r.left-sz/2)+'px';
+  sp.style.top=(e.clientY-r.top-sz/2)+'px';
+  b.appendChild(sp);
+  setTimeout(()=>sp.remove(),600);
+});
+
+/* ================= RECENT ================= */
+function renderRecent(){
+  const list=document.getElementById('recentList');
+  const items=[
+    {t:'Лесной влог',d:'12 сек',c:'linear-gradient(135deg,#2d5a3d,#0f2419)'},
+    {t:'Закат',d:'8 сек',c:'linear-gradient(135deg,#ff7a45,#ff3b6a)'},
+    {t:'Город',d:'15 сек',c:'linear-gradient(135deg,#3a3a5a,#0a0a1a)'},
+    {t:'Море',d:'10 сек',c:'linear-gradient(135deg,#3aa9e8,#0a4060)'}
+  ];
+  list.innerHTML=items.map(i=>`<div class="recent-item" style="background:${i.c}" onclick="openEditor()"><div class="d">${i.d}</div><div class="t">${i.t}</div></div>`).join('');
+}
+renderRecent();
+
+/* ================= EDITOR ================= */
+const videoEl=document.getElementById('videoEl');
+const preview=document.getElementById('preview');
+const fxLayer=document.getElementById('fxLayer');
+const overlayText=document.getElementById('overlayText');
+const stickersLayer=document.getElementById('stickersLayer');
+const thumbs=document.getElementById('thumbs');
+const playhead=document.getElementById('playhead');
+const timer=document.getElementById('timer');
+
+function initEditor(){
+  if(!state.videoSrc){
+    // создаём демо-видео через canvas
+    createDemoVideo();
+  }
+  renderThumbs();
+  applyAll();
+  videoEl.addEventListener('timeupdate',updateTimer);
+  videoEl.addEventListener('loadedmetadata',()=>{
+    state.trimEnd=videoEl.duration||10;
+    updateTimer();
+  });
+}
+
+function createDemoVideo(){
+  // генерируем короткое видео через MediaRecorder из canvas
+  const c=document.createElement('canvas');
+  c.width=360;c.height=640;
+  const ctx=c.getContext('2d');
+  const stream=c.captureStream(30);
+  let rec;
+  try{
+    rec=new MediaRecorder(stream,{mimeType:'video/webm'});
+  }catch(e){ return; }
+  const chunks=[];
+  rec.ondataavailable=e=>chunks.push(e.data);
+  rec.onstop=()=>{
+    const blob=new Blob(chunks,{type:'video/webm'});
+    state.videoSrc=URL.createObjectURL(blob);
+    videoEl.src=state.videoSrc;
+    videoEl.play().catch(()=>{});
+  };
+  rec.start();
+  let f=0;const total=90;
+  const draw=()=>{
+    const t=f/total;
+    const g=ctx.createLinearGradient(0,0,0,640);
+    g.addColorStop(0,`hsl(${(t*360)%360},70%,40%)`);
+    g.addColorStop(1,`hsl(${(t*360+120)%360},70%,20%)`);
+    ctx.fillStyle=g;
+    ctx.fillRect(0,0,360,640);
+    ctx.fillStyle='rgba(255,255,255,.9)';
+    ctx.font='bold 42px -apple-system';
+    ctx.textAlign='center';
+    ctx.fillText('Rit Editor',180,300);
+    ctx.font='18px -apple-system';
+    ctx.fillStyle='rgba(255,255,255,.7)';
+    ctx.fillText('Демо-видео',180,340);
+    for(let i=0;i<20;i++){
+      ctx.beginPath();
+      const x=(Math.sin(t*4+i)*0.5+0.5)*360;
+      const y=((t*640+i*40)%640);
+      ctx.fillStyle=`hsla(${i*20},80%,70%,.5)`;
+      ctx.arc(x,y,8+Math.sin(t*6+i)*4,0,Math.PI*2);
+      ctx.fill();
+    }
+    f++;
+    if(f<total) requestAnimationFrame(draw);
+    else rec.stop();
+  };
+  draw();
+}
+
+function renderThumbs(){
+  thumbs.innerHTML='';
+  const cols=8;
+  for(let i=0;i<cols;i++){
+    const d=document.createElement('div');
+    d.className='thumb';
+    const hue=(i*40)%360;
+    d.style.background=`linear-gradient(135deg,hsl(${hue},60%,30%),hsl(${(hue+60)%360},60%,15%))`;
+    thumbs.appendChild(d);
+  }
+}
+
+function updateTimer(){
+  const c=videoEl.currentTime||0;
+  const d=videoEl.duration||state.trimEnd;
+  timer.textContent=fmt(c)+' / '+fmt(d);
+  const pct=d?(c/d)*100:0;
+  playhead.style.left=`calc(${Math.min(pct,100)}% - 1px)`;
+}
+function fmt(s){const m=Math.floor(s/60);const ss=Math.floor(s%60);return String(m).padStart(2,'0')+':'+String(ss).padStart(2,'0');}
+
+function togglePlay(){
+  if(videoEl.paused){videoEl.play();document.getElementById('playBtn').textContent='❚❚';}
+  else{videoEl.pause();document.getElementById('playBtn').textContent='▶';}
+}
+function restartVideo(){videoEl.currentTime=state.trimStart;videoEl.play();}
+function togglePreviewSize(){
+  const p=preview;
+  p.style.aspectRatio=p.style.aspectRatio==='16/9'?'9/16':'16/9';
+}
+function toggleMute(){
+  state.videoMute=!state.videoMute;
+  videoEl.muted=state.videoMute;
+  document.getElementById('muteLabel').textContent=state.videoMute?'Выкл':'Звук';
+}
+
+/* ================= APPLY ================= */
+function applyAll(){
+  const v=videoEl;
+  const transforms=[];
+  if(state.rot) transforms.push(`rotate(${state.rot}deg)`);
+  if(state.mirrorX) transforms.push('scaleX(-1)');
+  if(state.mirrorY) transforms.push('scaleY(-1)');
+  if(state.scale!==1) transforms.push(`scale(${state.scale})`);
+  if(state.posX||state.posY) transforms.push(`translate(${state.posX}%,${state.posY}%)`);
+  v.style.transform=transforms.join(' ')||'none';
+  v.style.filter=buildFilter();
+  v.playbackRate=state.speed||1;
+
+  // text
+  const t=state.text;
+  overlayText.style.display=t.show?'block':'none';
+  overlayText.textContent=t.text;
+  overlayText.style.fontSize=t.fontSize;
+  overlayText.style.color=t.color;
+  overlayText.style.fontFamily=t.fontFamily;
+  overlayText.style.textShadow=`0 ${t.shadow}px ${t.shadow*2}px rgba(0,0,0,.7)`;
+  overlayText.style.webkitTextStroke=t.stroke?t.stroke+'px #000':'0';
+  overlayText.style.background=t.bgAlpha>0?hexToRgba(t.bg,t.bgAlpha/100):'transparent';
+  overlayText.style.padding=t.bgAlpha>0?'4px 10px':'0';
+  overlayText.style.borderRadius=t.bgAlpha>0?'8px':'0';
+  overlayText.style.top=t.top;
+  overlayText.style.textAlign=t.textAlign;
+  overlayText.style.letterSpacing=t.letterSpacing;
+  overlayText.style.fontStyle=t.fontStyle;
+  overlayText.style.fontWeight=t.fontWeight;
+
+  // bg
+  preview.style.background=state.bg.image?`url(${state.bg.image}) center/cover`:(state.bg.color||'#000');
+  preview.style.filter=`blur(${state.bg.blur}px)`;
+  preview.style.opacity=state.bg.alpha;
+
+  // format
+  const f=state.format;
+  preview.style.aspectRatio=f.replace(':','/');
+}
+function buildFilter(){
+  const f=state.fx;
+  const flt=filters[state.filter]||'';
+  let s=`brightness(${f.brightness}%) contrast(${f.contrast}%) saturate(${f.saturate}%) hue-rotate(${f.hue}deg)`;
+  if(flt) s+=' '+flt;
+  return s;
+}
+function hexToRgba(h,a){
+  const n=parseInt(h.slice(1),16);
+  return `rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${a})`;
+}
+
+/* ================= EDIT FUNCS ================= */
+function setTrim(k,v){state['trim'+k[0].toUpperCase()+k.slice(1)]=parseFloat(v)||0;}
+function setSpeed(v){state.speed=parseFloat(v);document.getElementById('speedVal').textContent=v+'x';applyAll();}
+function setRot(v,el){state.rot=v;document.querySelectorAll('#rotChips .chip').forEach(c=>c.classList.remove('active'));if(el)el.classList.add('active');applyAll();}
+function setCrop(v){state.crop=v;}
+function setMirror(a,v){if(a==='x')state.mirrorX=v;else state.mirrorY=v;applyAll();}
+function setStab(v){state.stab=parseInt(v);}
+function setReverse(v){state.reverse=v;}
+function setScale(v){state.scale=parseFloat(v);applyAll();}
+function setPos(a,v){if(a==='x')state.posX=parseFloat(v);else state.posY=parseFloat(v);applyAll();}
+
+/* ================= TEXT ================= */
+function setText(v){state.text.text=v;applyAll();}
+function toggleText(v){state.text.show=v;applyAll();}
+function setTextStyle(k,v){state.text[k]=v;applyAll();}
+function setTextShadow(v){state.text.shadow=parseFloat(v);applyAll();}
+function setTextStroke(v){state.text.stroke=parseFloat(v);applyAll();}
+function setTextBg(v){state.text.bg=v;applyAll();}
+function setTextBgAlpha(v){state.text.bgAlpha=parseFloat(v);applyAll();}
+function setTextPos(v){state.text.top=v+'%';applyAll();}
+function setTextAnim(v){state.text.anim=v;}
+
+/* ================= AUDIO ================= */
+function loadAudio(){document.querySelector('#sheet-audio input[type=file]').click();openTab('audio');}
+function loadAudioFile(f){
+  if(!f) return;
+  state.audioFile=f;
+  const a=document.getElementById('audioEl');
+  a.src=URL.createObjectURL(f);
+  a.play().catch(()=>{});
+  toast('Аудио загружено');
+}
+function setVideoVol(v){state.videoVol=parseFloat(v);videoEl.volume=Math.min(state.videoVol,1);}
+function setAudioVol(v){state.audioVol=parseFloat(v);const a=document.getElementById('audioEl');a.volume=Math.min(state.audioVol,1);}
+function setVideoMute(v){state.videoMute=v;videoEl.muted=v;}
+
+/* ================= FX ================= */
+const fxList=[
+  {id:'none',n:'Нет',f:''},
+  {id:'glow',n:'Свечение',f:'brightness(1.2) contrast(1.1) saturate(1.3)'},
+  {id:'vintage',n:'Винтаж',f:'sepia(.5) contrast(1.1) saturate(.8)'},
+  {id:'blur',n:'Размытие',f:'blur(2px)'},
+  {id:'pop',n:'Поп',f:'saturate(1.8) contrast(1.2)'},
+  {id:'grain',n:'Зерно',f:'contrast(1.2) brightness(.95)'},
+  {id:'vignette',n:'Виньетка',f:'contrast(1.1)'},
+  {id:'aberr',n:'Аберрация',f:'saturate(1.4)'},
+  {id:'glitch',n:'Глитч',f:'hue-rotate(20deg) saturate(1.5)'},
+  {id:'shake',n:'Тряска',f:'contrast(1.2)'},
+  {id:'pulse',n:'Пульс',f:'brightness(1.15)'},
+  {id:'neon',n:'Неон',f:'saturate(2) brightness(1.1)'},
+  {id:'crt',n:'CRT',f:'contrast(1.3) saturate(.9)'}
+];
+function renderFx(){
+  const g=document.getElementById('fxGrid');
+  g.innerHTML=fxList.map(f=>`<div class="fx-item ${state.fx.name===f.id?'active':''}" onclick="setFx('${f.id}',this)" style="filter:${f.f||'none'}">${f.n}</div>`).join('');
+}
+function setFx(id,el){
+  state.fx.name=id;
+  const fx=fxList.find(x=>x.id===id);
+  // применяем через filter
+  document.querySelectorAll('#fxGrid .fx-item').forEach(e=>e.classList.remove('active'));
+  if(el)el.classList.add('active');
+  applyAll();
+}
+function setFxVal(k,v){state.fx[k]=parseFloat(v);applyAll();}
+
+/* ================= FILTERS ================= */
+const filters={
+  none:'',
+  bw:'grayscale(1)',
+  sepia:'sepia(1)',
+  contrast:'contrast(1.4)',
+  bright:'brightness(1.3)',
+  sat:'saturate(1.8)',
+  hue:'hue-rotate(90deg)',
+  inv:'invert(1)',
+  warm:'sepia(.3) saturate(1.3) hue-rotate(-10deg)',
+  cold:'saturate(.9) hue-rotate(180deg) brightness(1.05)',
+  cinema:'contrast(1.2) saturate(.9) sepia(.15)',
+  retro:'sepia(.5) contrast(1.1) brightness(.95)',
+  neon:'saturate(2) brightness(1.1) contrast(1.15)'
+};
+const filterNames={none:'Оригинал',bw:'Ч/Б',sepia:'Сепия',contrast:'Контраст',bright:'Яркость',sat:'Насыщенность',hue:'Оттенок',inv:'Инверсия',warm:'Тёплый',cold:'Холодный',cinema:'Кино',retro:'Ретро',neon:'Неон'};
+function renderFilters(){
+  const g=document.getElementById('filtersGrid');
+  g.innerHTML=Object.keys(filters).map(k=>`<div class="fx-item ${state.filter===k?'active':''}" onclick="setFilter('${k}',this)" style="filter:${filters[k]||'none'}">${filterNames[k]}</div>`).join('');
+}
+function setFilter(k,el){
+  state.filter=k;
+  document.querySelectorAll('#filtersGrid .fx-item').forEach(e=>e.classList.remove('active'));
+  if(el)el.classList.add('active');
+  applyAll();
+}
+
+/* ================= OVERLAY ================= */
+function loadOverlay(f){
+  if(!f) return;
+  removeOverlay();
+  const url=URL.createObjectURL(f);
+  let el;
+  if(f.type.startsWith('video')){
+    el=document.createElement('video');
+    el.src=url;el.muted=true;el.loop=true;el.playsInline=true;
+    el.style.cssText='position:absolute;left:50%;top:50%;width:40%;transform:translate(-50%,-50%);pointer-events:none';
+    el.play().catch(()=>{});
+  }else{
+    el=document.createElement('img');
+    el.src=url;
+    el.style.cssText='position:absolute;left:50%;top:50%;width:40%;transform:translate(-50%,-50%);pointer-events:none';
+  }
+  state.overlay.el=el;
+  preview.appendChild(el);
+  applyOverlay();
+  toast('Наложение добавлено');
+}
+function setOverlay(k,v){
+  state.overlay[k]=k==='opacity'||k==='scale'?parseFloat(v):v;
+  applyOverlay();
+}
+function applyOverlay(){
+  const o=state.overlay;
+  if(!o.el) return;
+  o.el.style.opacity=o.opacity;
+  o.el.style.transform=`translate(-50%,-50%) translate(${o.x}%,${o.y}%) scale(${o.scale}) rotate(${o.rot}deg)`;
+  o.el.style.mixBlendMode=o.blend;
+}
+function removeOverlay(){
+  if(state.overlay.el){state.overlay.el.remove();state.overlay.el=null;}
+}
+function clearOverlay(){removeOverlay();toast('Очищено');}
+
+/* ================= STICKERS ================= */
+const stickers=['🥤','🍏','🍊','💧','🍺','🍸','🍷'];
+const emojis=['😀','😎','🥳','😍','🤩','😂','🔥','✨','💖','⭐','🌈','🎉','🎵','🎬','📸','💡','🌟','🍀','🌸','🌺','🍁','❄️','☀️','🌙'];
+function renderStickers(){
+  document.getElementById('stkGrid').innerHTML=stickers.map(s=>`<div class="stk-item" onclick="addSticker('${s}')">${s}</div>`).join('');
+  document.getElementById('emojiGrid').innerHTML=emojis.map(e=>`<div onclick="addSticker('${e}')">${e}</div>`).join('');
+}
+function addSticker(e){
+  const el=document.createElement('div');
+  el.className='sticker';
+  el.textContent=e;
+  el.style.left='40%';el.style.top='40%';
+  stickersLayer.appendChild(el);
+  state.stickers.push(el);
+  makeDraggable(el);
+  let lastTap=0;
+  el.addEventListener('touchend',ev=>{
+    const now=Date.now();
+    if(now-lastTap<300){el.remove();state.stickers=state.stickers.filter(s=>s!==el);}
+    lastTap=now;
+  });
+}
+function makeDraggable(el){
+  let sx,sy,ox,oy,drag=false;
+  const start=e=>{
+    const t=e.touches?e.touches[0]:e;
+    drag=true;
+    const r=preview.getBoundingClientRect();
+    sx=t.clientX;sy=t.clientY;
+    ox=el.offsetLeft;oy=el.offsetTop;
+    e.preventDefault();
+  };
+  const move=e=>{
+    if(!drag) return;
+    const t=e.touches?e.touches[0]:e;
+    el.style.left=(ox+t.clientX-sx)+'px';
+    el.style.top=(oy+t.clientY-sy)+'px';
+    e.preventDefault();
+  };
+  const end=()=>{drag=false;};
+  el.addEventListener('touchstart',start,{passive:false});
+  el.addEventListener('touchmove',move,{passive:false});
+  el.addEventListener('touchend',end);
+  el.addEventListener('mousedown',start);
+  document.addEventListener('mousemove',move);
+  document.addEventListener('mouseup',end);
+}
+
+/* ================= BG ================= */
+const bgColors=['#000000','#ffffff','#ff3b6a','#ff7a45','#ffd60a','#30d158','#0a84ff','#5e5ce6','#bf5af2','#ff453a','#64d2ff','#ac8e68'];
+const bgGrads=['linear-gradient(135deg,#ff3b6a,#ff7a45)','linear-gradient(135deg,#5e5ce6,#30b0c7)','linear-gradient(135deg,#ffd60a,#ff9f0a)','linear-gradient(135deg,#30d158,#0a84ff)','linear-gradient(135deg,#bf5af2,#ff3b6a)','linear-gradient(135deg,#1c1c1e,#3a3a3c)','linear-gradient(135deg,#ff9f0a,#ff3b6a)','linear-gradient(135deg,#64d2ff,#5e5ce6)'];
+function renderBg(){
+  document.getElementById('bgSwatches').innerHTML=bgColors.map(c=>`<div class="sw ${state.bg.color===c?'active':''}" style="background:${c}" onclick="setBgColor('${c}',this)"></div>`).join('');
+  document.getElementById('bgGrads').innerHTML=bgGrads.map((g,i)=>`<div class="bg-item" style="background:${g}" onclick="setBgGrad(${i},this)"></div>`).join('');
+}
+function setBgColor(c,el){state.bg.color=c;state.bg.image=null;document.querySelectorAll('#bgSwatches .sw').forEach(e=>e.classList.remove('active'));if(el)el.classList.add('active');applyAll();}
+function setBgGrad(i,el){state.bg.color=bgGrads[i];state.bg.image=null;document.querySelectorAll('#bgGrads .bg-item').forEach(e=>e.classList.remove('active'));if(el)el.classList.add('active');applyAll();}
+function setBgBlur(v){state.bg.blur=parseFloat(v);applyAll();}
+function setBgAlpha(v){state.bg.alpha=parseFloat(v)/100;applyAll();}
+function setBgImage(f){
+  if(!f) return;
+  state.bg.image=URL.createObjectURL(f);
+  applyAll();
+}
+
+/* ================= FORMAT ================= */
+const formats=['9:16','1:1','16:9','4:5','3:4','21:9'];
+function renderFormat(){
+  document.getElementById('fmtGrid').innerHTML=formats.map(f=>{
+    const [w,h]=f.split(':').map(Number);
+    const ratio=w/h;
+    const rw=Math.min(40,40*ratio);
+    const rh=Math.min(40,40/ratio);
+    return `<div class="fmt-item ${state.format===f?'active':''}" onclick="setFormat('${f}',this)"><div class="r" style="width:${rw}px;height:${rh}px"></div>${f}</div>`;
+  }).join('');
+}
+function setFormat(f,el){
+  state.format=f;
+  document.querySelectorAll('#fmtGrid .fmt-item').forEach(e=>e.classList.remove('active'));
+  if(el)el.classList.add('active');
+  applyAll();
+}
+
+/* ================= SETTINGS ================= */
+const settingsData={
+  ui:[
+    ['Тема','select',['Тёмная','Светлая','Авто']],
+    ['Прозрачность стекла','range',[0,100,70]],
+    ['Размытие','range',[0,40,28]],
+    ['Скорость анимаций','range',[0.5,2,1]],
+    ['Шрифт UI','select',['SF Pro','Roboto','System']],
+    ['Язык','select',['RU','EN']],
+    ['Цвет акцента','color',['#ff3b6a']],
+    ['Радиус скруглений','range',[0,30,14]],
+    ['Плотность','range',[0.8,1.2,1]],
+    ['Параллакс','check',[true]],
+    ['Подсказки','check',[true]],
+    ['Подсветка кнопок','check',[true]],
+    ['Рука','select',['Левая','Правая']],
+    ['Скрыть нижнюю панель','check',[false]],
+    ['Анимация экранов','check',[true]],
+    ['Safe area','check',[true]],
+    ['Ориентация','select',['Авто','Портрет','Ландшафт']],
+    ['Блокировка ориентации','check',[false]],
+    ['FPS-счётчик','check',[false]],
+    ['Таймер на превью','check',[true]],
+    ['Версия','info',['1.0.0']],
+    ['Водяной знак','check',[false]],
+    ['Вибрация','check',[true]],
+    ['Звук интерфейса','check',[true]],
+    ['Звук старта','check',[false]],
+    ['Автоплей','check',[true]],
+    ['Не беспокоить','check',[false]],
+    ['Свайпы','check',[true]],
+    ['Двойной тап','check',[true]],
+    ['Долгий тап','check',[true]],
+    ['Плавный скролл','check',[true]],
+    ['Инерция','check',[true]],
+    ['Снэп','check',[true]],
+    ['Компакт-режим','check',[false]],
+    ['Контраст UI','range',[80,120,100]],
+    ['Крупные кнопки','check',[false]],
+    ['Виброотклик','check',[true]],
+    ['Анимация нажатия','check',[true]],
+    ['Blur при открытии','check',[true]],
+    ['Затемнение фона','check',[true]],
+    ['Закрытие по фону','check',[true]],
+    ['Закрытие свайпом','check',[true]]
+  ],
+  export:[
+    ['Разрешение','select',['720p','1080p','4K']],
+    ['Формат','select',['webm','mp4']],
+    ['FPS','select',['24','30','60']],
+    ['Видео-битрейт','range',[1,20,8]],
+    ['Аудио-битрейт','range',[64,320,192]],
+    ['Аудио-кодек','select',['aac','opus','mp3']],
+    ['Видео-кодек','select',['h264','h265','vp9','av1']],
+    ['Keyframe','range',[1,10,2]],
+    ['Двухпроходный','check',[false]],
+    ['Аппаратный','check',[true]],
+    ['Экспорт в фоне','check',[false]],
+    ['Уведомление','check',[true]],
+    ['Авто-имя','check',[true]],
+    ['Папка','select',['Downloads','Movies','Custom']],
+    ['Водяной знак','check',[false]],
+    ['Метаданные','check',[true]],
+    ['Цветовой профиль','select',['sRGB','Display P3','Rec.2020']],
+    ['HDR/SDR','select',['SDR','HDR10','HLG']],
+    ['Битность','select',['8-бит','10-бит']],
+    ['Нормализация','check',[true]],
+    ['Сжатие','range',[0,100,70]],
+    ['Лимит размера','range',[10,500,100]],
+    ['Авто-удаление','check',[false]],
+    ['Шарить','check',[true]],
+    ['Копировать','check',[true]],
+    ['В галерею','check',[true]],
+    ['В мессенджер','check',[true]],
+    ['TikTok','check',[false]],
+    ['Reels','check',[false]],
+    ['Shorts','check',[false]],
+    ['Авто-кроп','check',[true]],
+    ['Авто-субтитры','check',[false]],
+    ['Авто-музыка','check',[false]],
+    ['Авто-переходы','check',[false]],
+    ['Авто-цвет','check',[true]],
+    ['Авто-стабилизация','check',[true]],
+    ['Только выделенное','check',[false]],
+    ['Аудио отдельно','check',[false]],
+    ['Кадр PNG','check',[true]],
+    ['GIF','check',[false]],
+    ['Превью','check',[true]],
+    ['Проект JSON','check',[true]],
+    ['LUT','check',[false]],
+    ['Шаблон','check',[false]],
+    ['Субтитры SRT','check',[false]],
+    ['Таймлайн XML','check',[false]],
+    ['Настройки','check',[true]],
+    ['История','check',[true]],
+    ['Логи','check',[false]],
+    ['Кэш','range',[0,1000,200]],
+    ['Очередь','check',[true]],
+    ['Параллельный','check',[false]],
+    ['Отмена','check',[true]],
+    ['Пауза','check',[true]],
+    ['Возобновление','check',[true]],
+    ['Прогресс-бар','check',[true]],
+    ['ETA','check',[true]],
+    ['Лимит CPU','range',[10,100,80]],
+    ['Лимит RAM','range',[10,100,70]]
+  ],
+  editor:[
+    ['Обрезка','check',[true]],
+    ['Скорость','range',[0.25,3,1]],
+    ['Кривая скорости','check',[false]],
+    ['Реверс','check',[false]],
+    ['Поворот','check',[true]],
+    ['Кроп','check',[true]],
+    ['Авто-кроп','check',[true]],
+    ['Кроп по лицу','check',[false]],
+    ['Кроп по объекту','check',[false]],
+    ['Зеркало','check',[true]],
+    ['Стабилизация (сила)','range',[0,100,0]],
+    ['Стабилизация (режим)','select',['Нет','Мягкий','Сильный']],
+    ['Авто-горизонт','check',[true]],
+    ['Масштаб','range',[0.5,3,1]],
+    ['Позиция','check',[true]],
+    ['Ключевые кадры','check',[true]],
+    ['Кривые','check',[false]],
+    ['Fade in/out','check',[true]],
+    ['Переходы (тип)','select',['Нет','Плавный','Рывок','Зум']],
+    ['Переходы (длит.)','range',[0.1,2,0.5]],
+    ['Авто-переходы','check',[false]],
+    ['Маркеры','check',[true]],
+    ['Снэп','check',[true]],
+    ['Зум таймлайна','range',[0.5,3,1]],
+    ['Лупа','check',[true]],
+    ['Метки','check',[true]],
+    ['Группировка','check',[false]],
+    ['Блокировка дорожки','check',[false]],
+    ['Скрытие дорожки','check',[false]],
+    ['Приоритет рендера','select',['Качество','Скорость']],
+    ['Предзагрузка','check',[true]],
+    ['Кэш миниатюр','check',[true]]
+  ],
+  color:[
+    ['Аудио-волна (цвет)','color',['#ff3b6a']],
+    ['Аудио-волна (высота)','range',[10,100,50]],
+    ['Пиковый индикатор','check',[true]],
+    ['Лимитер','check',[false]],
+    ['Компрессор','check',[false]],
+    ['Реверб','range',[0,100,0]],
+    ['Хорус','range',[0,100,0]],
+    ['Фленджер','range',[0,100,0]],
+    ['Дисторшн','range',[0,100,0]],
+    ['НЧ фильтр','range',[0,100,50]],
+    ['ВЧ фильтр','range',[0,100,50]],
+    ['Моно','check',[false]],
+    ['Панорама','range',[-100,100,0]],
+    ['Баланс','range',[-100,100,0]],
+    ['Дакинг','check',[false]],
+    ['Кроссфейд','range',[0,5,0]],
+    ['Петля','check',[false]],
+    ['Трим','check',[true]],
+    ['Скорость аудио','range',[0.5,2,1]],
+    ['Пич-шифт','range',[-12,12,0]],
+    ['Вокальный фильтр','select',['Нет','Мужской','Женский','Робот']],
+    ['Шумовой фон','range',[0,100,0]],
+    ['Эмбиент','range',[0,100,0]],
+    ['3D-звук','check',[false]],
+    ['Затухание','range',[0,5,0]],
+    ['Нормализация','check',[true]],
+    ['Шумодав','range',[0,100,0]],
+    ['Эквалайзер','check',[false]],
+    ['Пресеты','select',['Нет','Вокал','Музыка','Подкаст']],
+    ['Запись голоса','check',[false]],
+    ['Авто-обрезка тишины','check',[false]],
+    ['Авто-паузы','check',[false]],
+    ['Температура','range',[-100,100,0]],
+    ['Оттенок','range',[-100,100,0]],
+    ['Экспозиция','range',[-100,100,0]],
+    ['Тени','range',[-100,100,0]],
+    ['Света','range',[-100,100,0]],
+    ['Чёрные точки','range',[-100,100,0]],
+    ['Белые точки','range',[-100,100,0]],
+    ['Кривые RGB','check',[false]],
+    ['LUT','select',['Нет','Кино','Ретро','Неон']],
+    ['Баланс белого','check',[true]],
+    ['Насыщенность теней','range',[0,100,50]],
+    ['Вибрация','range',[0,100,50]],
+    ['Резкость','range',[0,100,20]],
+    ['Радиус','range',[0,20,2]],
+    ['Маска','check',[false]],
+    ['Денойз','range',[0,100,0]],
+    ['Апскейл 2x','check',[false]],
+    ['Апскейл 4x','check',[false]],
+    ['Интерполяция','check',[false]],
+    ['Замедление 0.25x','check',[false]],
+    ['Ускорение 4x','check',[false]]
+  ],
+  effects:[
+    ['VHS','check',[false]],
+    ['8-бит','check',[false]],
+    ['Комикс','check',[false]],
+    ['Акварель','check',[false]],
+    ['Масло','check',[false]],
+    ['Мозаика','check',[false]],
+    ['Пикселизация','check',[false]],
+    ['Двойная экспозиция','check',[false]],
+    ['Ореол','check',[false]],
+    ['Линза','check',[false]],
+    ['Тень','check',[true]],
+    ['Блик','check',[false]],
+    ['Пыль','check',[false]],
+    ['Царапины','check',[false]],
+    ['Дождь','check',[false]],
+    ['Туман','check',[false]],
+    ['Огонь','check',[false]],
+    ['Искры','check',[false]],
+    ['Боке','check',[false]],
+    ['Звёзды','check',[false]],
+    ['Глитч','check',[false]],
+    ['Аберрация','check',[false]],
+    ['Виньетка','check',[true]],
+    ['Зерно','check',[false]],
+    ['Шум','check',[false]],
+    ['Скан-линии','check',[false]],
+    ['RGB-сдвиг','check',[false]],
+    ['Тряска','check',[false]],
+    ['Пульсация','check',[false]],
+    ['Заморозка','check',[false]],
+    ['Слоу-мо','check',[false]],
+    ['Тайм-лапс','check',[false]],
+    ['Гиперлапс','check',[false]],
+    ['Стоп-моушн','check',[false]],
+    ['Клон','check',[false]],
+    ['Симметрия','check',[false]],
+    ['Калейдоскоп','check',[false]],
+    ['Отражение','check',[false]],
+    ['Искажение','check',[false]],
+    ['Волна','check',[false]],
+    ['Рябь','check',[false]],
+    ['Водоворот','check',[false]],
+    ['Размытие в движении','check',[false]],
+    ['Радиальное размытие','check',[false]],
+    ['Зум размытие','check',[false]],
+    ['Боке размытие','check',[false]],
+    ['Свечение','check',[false]],
+    ['Неон','check',[false]],
+    ['Контур','check',[false]],
+    ['Эскиз','check',[false]],
+    ['Карандаш','check',[false]],
+    ['Пастель','check',[false]],
+    ['Гравюра','check',[false]],
+    ['Витраж','check',[false]],
+    ['Поп-арт','check',[false]],
+    ['Аниме','check',[false]],
+    ['3D','check',[false]],
+    ['Пиксель-арт','check',[false]],
+    ['Low-poly','check',[false]],
+    ['Ретро','check',[false]],
+    ['Нуар','check',[false]],
+    ['Сепия','check',[false]],
+    ['Ч/Б','check',[false]],
+    ['Монохром','check',[false]],
+    ['Дуотон','check',[false]],
+    ['Тритон','check',[false]],
+    ['Градиент-мапа','check',[false]],
+    ['Постеризация','check',[false]],
+    ['Квантование','check',[false]],
+    ['Дизеринг','check',[false]],
+    ['Глитч-арт','check',[false]],
+    ['Дата-мош','check',[false]],
+    ['VHS-арт','check',[false]],
+    ['CRT','check',[false]],
+    ['Аналог','check',[false]],
+    ['Плёнка 35мм','check',[false]],
+    ['Плёнка 16мм','check',[false]],
+    ['Polaroid','check',[false]],
+    ['Lomo','check',[false]],
+    ['Fisheye','check',[false]],
+    ['Туннель','check',[false]],
+    ['Призма','check',[false]],
+    ['Спектр','check',[false]],
+    ['Радуга','check',[false]],
+    ['Хром','check',[false]],
+    ['Металл','check',[false]],
+    ['Стекло','check',[false]],
+    ['Вода','check',[false]],
+    ['Огонь','check',[false]],
+    ['Дым','check',[false]]
+  ],
+  audio:[
+    ['Детектор сцен','check',[false]],
+    ['Авто-нарезка','check',[false]],
+    ['Авто-монтаж','check',[false]],
+    ['Авто-музыка','check',[false]],
+    ['Авто-ритм','check',[false]],
+    ['Авто-бит','check',[false]],
+    ['Авто-цветокор','check',[true]],
+    ['Авто-баланс белого','check',[true]],
+    ['Авто-экспозиция','check',[true]],
+    ['Авто-контраст','check',[true]],
+    ['Авто-тени','check',[true]],
+    ['Авто-света','check',[true]],
+    ['Авто-резкость','check',[true]],
+    ['Авто-шумодав','check',[true]],
+    ['Авто-апскейл','check',[false]],
+    ['Авто-интерполяция','check',[false]],
+    ['Авто-зум','check',[false]],
+    ['Авто-фокус','check',[false]]
+  ],
+  ai:[
+    ['ИИ-генерация','check',[true]],
+    ['Модель','select',['HappyWan','Stable','Flux']],
+    ['Качество','select',['Быстро','Баланс','Макс']],
+    ['Стиль','select',['Кино','Аниме','Реализм','3D']],
+    ['Seed','range',[0,999999,42]],
+    ['Steps','range',[10,100,30]],
+    ['CFG','range',[1,20,7]],
+    ['Негативный промпт','check',[true]],
+    ['Авто-субтитры','check',[true]],
+    ['Авто-озвучка','check',[false]],
+    ['Голос','select',['Анна','Иван','Алиса','Максим']],
+    ['Авто-перевод','check',[false]],
+    ['Язык перевода','select',['EN','RU','ES','FR']],
+    ['Авто-удаление фона','check',[false]],
+    ['Авто-ретушь','check',[false]]
+  ],
+  season:[
+    ['Сезон','select',['Зима','Весна','Лето','Осень']],
+    ['Интенсивность','range',[0,100,60]],
+    ['Размер частиц','range',[2,10,4]],
+    ['Скорость','range',[0.5,3,1]],
+    ['Направление','select',['Сверху','Снизу','Ветер']],
+    ['Цвет','color',['#ffffff']],
+    ['Прозрачность','range',[0,100,80]],
+    ['Включено','check',[true]]
+  ],
+  drink:[
+    ['Напиток','select',['Нет','Кола','Спрайт','Фанта','Дождевой','Пиво','Водка','Вино']],
+    ['Пузыри','range',[0,100,50]],
+    ['Размер','range',[2,12,6]],
+    ['Скорость','range',[0.5,3,1]],
+    ['Цвет','color',['#ff3b6a']],
+    ['Эффект','select',['Пузыри','Капли','Искры']],
+    ['Включено','check',[true]]
+  ]
+};
+
+function openSettingsTab(t){
+  document.querySelectorAll('#settingsTabs .stab').forEach(e=>e.classList.toggle('active',e.dataset.st===t));
+  renderSettings(t);
+}
+function renderSettings(tab='ui'){
+  const body=document.getElementById('settingsBody');
+  const data=settingsData[tab]||[];
+  body.innerHTML=data.map((r,i)=>{
+    const [label,type,opts]=r;
+    const key=tab+'_'+i;
+    if(type==='select') return `<div class="row"><label>${label}</label><select>${opts.map(o=>`<option>${o}</option>`).join('')}</select></div>`;
+    if(type==='range'){
+      const [min,max,val]=opts;
+      return `<div class="row"><label>${label}</label><input type="range" min="${min}" max="${max}" value="${val}"><span>${val}</span></div>`;
+    }
+    if(type==='check') return `<div class="row"><label>${label}</label><input type="checkbox" ${opts[0]?'checked':''}></div>`;
+    if(type==='color') return `<div class="row"><label>${label}</label><input type="color" value="${opts[0]}"></div>`;
+    if(type==='info') return `<div class="row"><label>${label}</label><span style="color:#8e8e93">${opts[0]}</span></div>`;
+    return '';
+  }).join('');
+}
+
+/* ================= SEASONS & DRINKS ================= */
+function setSeason(s){state.season=s;toast('Сезон: '+s);}
+function setDrink(d){state.drink=d;toast('Напиток: '+d);}
+
+const pcanvas=document.getElementById('particles');
+const pctx=pcanvas.getContext('2d');
+let particles=[];
+function resizeP(){pcanvas.width=innerWidth;pcanvas.height=innerHeight;}
+resizeP();
+addEventListener('resize',resizeP);
+
+const drinkColors={
+  cola:'#8b0018',sprite:'#4ade80',fanta:'#ff8a1f',rain:'#3aa9e8',beer:'#e6b84a',vodka:'#e8eef5',wine:'#6b0020'
+};
+
+function spawnParticles(){
+  particles=[];
+  const s=state.season;
+  const d=state.drink;
+  const count=60;
+  for(let i=0;i<count;i++){
+    let p={x:Math.random()*pcanvas.width,y:Math.random()*pcanvas.height,vx:0,vy:0,size:3,life:1,color:'#fff',type:'dot'};
+    if(s==='winter'){p.vy=0.5+Math.random();p.vx=(Math.random()-.5)*.3;p.size=2+Math.random()*3;p.color='#fff';p.type='snow';}
+    else if(s==='spring'){p.vy=0.3+Math.random()*.5;p.vx=(Math.random()-.5)*.5;p.size=4+Math.random()*4;p.color='#ffb7c5';p.type='petal';p.rot=Math.random()*Math.PI*2;}
+    else if(s==='summer'){p.vy=(Math.random()-.5)*.2;p.vx=(Math.random()-.5)*.2;p.size=2+Math.random()*3;p.color='#fff8b0';p.type='glow';p.alpha=Math.random();}
+    else if(s==='autumn'){p.vy=0.4+Math.random()*.6;p.vx=(Math.random()-.5)*.8;p.size=5+Math.random()*5;p.color=['#d97706','#b45309','#dc2626','#f59e0b'][Math.floor(Math.random()*4)];p.type='leaf';p.rot=Math.random()*Math.PI*2;}
+    if(d!=='none'){
+      const col=drinkColors[d]||'#fff';
+      p.vy=-0.5-Math.random();p.vx=(Math.random()-.5)*.3;p.size=3+Math.random()*4;p.color=col;p.type='bubble';p.alpha=.7;
+      p.y=pcanvas.height+Math.random()*100;
+    }
+    particles.push(p);
+  }
+}
+spawnParticles();
+
+function tickParticles(){
+  pctx.clearRect(0,0,pcanvas.width,pcanvas.height);
+  particles.forEach(p=>{
+    p.x+=p.vx;p.y+=p.vy;
+    if(p.y>pcanvas.height+20){p.y=-20;p.x=Math.random()*pcanvas.width;}
+    if(p.y<-20){p.y=pcanvas.height+20;p.x=Math.random()*pcanvas.width;}
+    if(p.x<-20) p.x=pcanvas.width+20;
+    if(p.x>pcanvas.width+20) p.x=-20;
+    if(p.type==='snow'){
+      pctx.beginPath();pctx.fillStyle='rgba(255,255,255,.8)';pctx.arc(p.x,p.y,p.size,0,Math.PI*2);pctx.fill();
+    }else if(p.type==='petal'){
+      p.rot+=0.02;
+      pctx.save();pctx.translate(p.x,p.y);pctx.rotate(p.rot);
+      pctx.fillStyle=p.color;pctx.beginPath();pctx.ellipse(0,0,p.size,p.size/2,0,0,Math.PI*2);pctx.fill();
+      pctx.restore();
+    }else if(p.type==='glow'){
+      p.alpha=0.3+Math.sin(Date.now()*.003+p.x)*.5;
+      pctx.beginPath();pctx.fillStyle=`rgba(255,248,176,${p.alpha})`;pctx.arc(p.x,p.y,p.size,0,Math.PI*2);pctx.fill();
+    }else if(p.type==='leaf'){
+      p.rot+=0.03;
+      pctx.save();pctx.translate(p.x,p.y);pctx.rotate(p.rot);
+      pctx.fillStyle=p.color;pctx.beginPath();pctx.ellipse(0,0,p.size,p.size/2,0,0,Math.PI*2);pctx.fill();
+      pctx.restore();
+    }else if(p.type==='bubble'){
+      pctx.beginPath();pctx.fillStyle=p.color+'99';pctx.strokeStyle=p.color;pctx.lineWidth=1;
+      pctx.arc(p.x,p.y,p.size,0,Math.PI*2);pctx.fill();pctx.stroke();
+    }
+  });
+  requestAnimationFrame(tickParticles);
+}
+tickParticles();
+
+/* ================= EXPORT ================= */
+async function exportVideo(){
+  if(!videoEl.src){toast('Нет видео');return;}
+  const prog=document.getElementById('exportProgress');
+  const bar=document.getElementById('exportBar');
+  const status=document.getElementById('exportStatus');
+  prog.classList.add('show');
+  bar.style.width='0%';
+  status.textContent='0%';
+
+  const c=document.createElement('canvas');
+  const rect=preview.getBoundingClientRect();
+  c.width=rect.width*2;c.height=rect.height*2;
+  const ctx=c.getContext('2d');
+
+  const stream=c.captureStream(30);
+  // добавим аудио если есть
+  try{
+    const a=document.getElementById('audioEl');
+    if(a.src){
+      const ac=new AudioContext();
+      const src=ac.createMediaElementSource(a);
+      const dest=ac.createMediaStreamDestination();
+      src.connect(dest);src.connect(ac.destination);
+      dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
+    }
+  }catch(e){}
+
+  let rec;
+  try{rec=new MediaRecorder(stream,{mimeType:'video/webm;codecs=vp9',videoBitsPerSecond:4000000});}
+  catch(e){rec=new MediaRecorder(stream);}
+  const chunks=[];
+  rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+  rec.onstop=()=>{
+    const blob=new Blob(chunks,{type:'video/webm'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url;a.download='rit-editor.webm';a.click();
+    prog.classList.remove('show');
+    toast('Экспорт завершён');
+  };
+  rec.start();
+
+  videoEl.currentTime=state.trimStart;
+  await videoEl.play().catch(()=>{});
+  const dur=(state.trimEnd-state.trimStart)/state.speed;
+  const start=Date.now();
+  const draw=()=>{
+    const elapsed=(Date.now()-start)/1000;
+    const pct=Math.min(elapsed/dur,1);
+    bar.style.width=(pct*100)+'%';
+    status.textContent=Math.round(pct*100)+'%';
+    // рендер
+    ctx.save();
+    ctx.fillStyle=state.bg.color||'#000';
+    ctx.fillRect(0,0,c.width,c.height);
+    // video
+    ctx.filter=buildFilter();
+    ctx.translate(c.width/2,c.height/2);
+    ctx.rotate(state.rot*Math.PI/180);
+    if(state.mirrorX) ctx.scale(-1,1);
+    if(state.mirrorY) ctx.scale(1,-1);
+    ctx.scale(state.scale,state.scale);
+    const vw=c.width*.9,vh=c.height*.9;
+    ctx.drawImage(videoEl,-vw/2+state.posX,-vh/2+state.posY,vw,vh);
+    ctx.filter='none';
+    ctx.restore();
+    // text
+    if(state.text.show){
+      ctx.save();
+      ctx.font=`${state.text.fontWeight} ${state.text.fontSize} ${state.text.fontFamily}`;
+      ctx.fillStyle=state.text.color;
+      ctx.textAlign=state.text.textAlign;
+      ctx.textBaseline='top';
+      const x=state.text.textAlign==='center'?c.width/2:state.text.textAlign==='left'?20:c.width-20;
+      const y=c.height*parseFloat(state.text.top)/100;
+      if(state.text.bgAlpha>0){
+        const m=ctx.measureText(state.text.text);
+        ctx.fillStyle=hexToRgba(state.text.bg,state.text.bgAlpha/100);
+        ctx.fillRect(x-m.width/2-10,y-4,m.width+20,parseFloat(state.text.fontSize)+8);
+        ctx.fillStyle=state.text.color;
+      }
+      if(state.text.stroke>0){
+        ctx.strokeStyle='#000';ctx.lineWidth=state.text.stroke*2;
+        ctx.strokeText(state.text.text,x,y);
+      }
+      ctx.shadowColor='rgba(0,0,0,.7)';ctx.shadowBlur=state.text.shadow*2;ctx.shadowOffsetY=state.text.shadow;
+      ctx.fillText(state.text.text,x,y);
+      ctx.restore();
+    }
+    if(pct<1 && !videoEl.paused) requestAnimationFrame(draw);
+    else{rec.stop();videoEl.pause();}
+  };
+  draw();
+}
+
+/* ================= SEARCH ================= */
+function searchQuery(v){
+  const list=document.getElementById('suggestList');
+  const base=['Шаблоны','Музыка','Эффекты','Переходы','Стикеры','Фильтры','Текст','ИИ'];
+  const filtered=v?base.filter(b=>b.toLowerCase().includes(v.toLowerCase())):base;
+  list.innerHTML=filtered.map(f=>`<div onclick="toast('Открываю: ${f}')">🔍 ${f}</div>`).join('');
+}
+
+/* ================= INIT ================= */
+renderFx();
+renderFilters();
+renderStickers();
+renderBg();
+renderFormat();
+renderSettings('ui');
+
+// prevent zoom on double tap
+let lastTouch=0;
+document.addEventListener('touchend',e=>{
+  const now=Date.now();
+  if(now-lastTouch<300) e.preventDefault();
+  lastTouch=now;
+},{passive:false});
+</script>
+</body>
+</html>
