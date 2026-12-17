@@ -1,0 +1,27 @@
+{
+  "name": "Rit Editor",
+  "short_name": "Rit",
+  "description": "Мобильный видеоредактор в стиле CapCut",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a0a0c",
+  "theme_color": "#ff3b6a",
+  "lang": "ru",
+  "categories": ["entertainment", "photo", "productivity"],
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
