@@ -8,16 +8,8 @@
       <feDropShadow dx="0" dy="8" stdDeviation="16" flood-color="#000000" flood-opacity="0.3"/>
     </filter>
   </defs>
-  
-  <!-- Фон с закругленными углами (как у iOS приложений) -->
   <rect x="20" y="20" width="472" height="472" rx="100" ry="100" fill="url(#grad)" filter="url(#shadow)"/>
-  
-  <!-- Блик сверху (стеклянный эффект) -->
   <path d="M 20 120 Q 256 20 492 120 L 492 20 Q 256 -80 20 20 Z" fill="rgba(255,255,255,0.2)"/>
-  
-  <!-- Текст Rit -->
   <text x="256" y="320" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-weight="800" font-size="180" fill="#ffffff" text-anchor="middle" dominant-baseline="middle" letter-spacing="-5">Rit</text>
-  
-  <!-- Маленькая кнопка Play внизу -->
   <polygon points="230,380 230,420 270,400" fill="#ffffff" opacity="0.9"/>
 </svg>
