@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     
     steps:
-      - name: Checkout code
+      - name: Checkout
         uses: actions/checkout@v4
       
       - name: Setup Node.js
@@ -18,84 +18,70 @@ jobs:
         with:
           node-version: '20'
       
-      - name: Setup Java JDK
+      - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
       
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-      
-      - name: Convert SVG to PNG icons
+      - name: Install Android SDK command-line tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y librsvg2-bin
-          mkdir -p www
-          rsvg-convert -w 512 -h 512 icon.svg -o www/icon-512.png
-          rsvg-convert -w 192 -h 192 icon.svg -o www/icon-192.png
-          ls -la www/
+          sudo apt-get install -y wget unzip
+          mkdir -p $HOME/android-sdk/cmdline-tools
+          wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O /tmp/cmdline-tools.zip
+          unzip -q /tmp/cmdline-tools.zip -d $HOME/android-sdk/cmdline-tools
+          mv $HOME/android-sdk/cmdline-tools/cmdline-tools $HOME/android-sdk/cmdline-tools/latest
+          echo "ANDROID_HOME=$HOME/android-sdk" >> $GITHUB_ENV
+          echo "$HOME/android-sdk/cmdline-tools/latest/bin" >> $GITHUB_PATH
+          echo "$HOME/android-sdk/platform-tools" >> $GITHUB_PATH
+      
+      - name: Accept Android licenses and install SDK
+        run: |
+          yes | sdkmanager --licenses || true
+          sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools"
       
       - name: Prepare web assets
         run: |
+          mkdir -p www
           cp index.html www/
+          cp manifest.json www/
           cp sw.js www/
-          # Создаём manifest с PNG-иконками для Android
-          cat > www/manifest.json << 'EOF'
-          {
-            "name": "Rit Editor",
-            "short_name": "Rit",
-            "description": "Мобильный видеоредактор",
-            "start_url": "./",
-            "scope": "./",
-            "display": "standalone",
-            "orientation": "portrait",
-            "background_color": "#0a0a0c",
-            "theme_color": "#ff3b6a",
-            "lang": "ru",
-            "icons": [
-              {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
-              {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
-            ]
-          }
-          EOF
+          cp icon.svg www/
           ls -la www/
       
       - name: Install Capacitor
         run: |
           npm init -y
-          npm install @capacitor/core@latest @capacitor/cli@latest @capacitor/android@latest
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
       
-      - name: Init Capacitor project
+      - name: Init Capacitor
         run: |
-          npx cap init "Rit Editor" com.rit.editor --web-dir=www
+          npx cap init "Rit Editor" com.rit.editor --web-dir=www --npm-client=npm
       
       - name: Add Android platform
         run: |
           npx cap add android
       
-      - name: Sync web assets
+      - name: Sync
         run: |
           npx cap sync android
       
+      - name: Set local.properties
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > android/local.properties
+      
       - name: Make gradlew executable
+        run: chmod +x android/gradlew
+      
+      - name: Build APK
         run: |
           cd android
-          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
       
-      - name: Build debug APK
-        run: |
-          cd android
-          ./gradlew assembleDebug --no-daemon
-      
-      - name: Verify APK exists
-        run: |
-          ls -la android/app/build/outputs/apk/debug/
-      
-      - name: Upload APK artifact
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: rit-editor-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30
-          if-no-files-found: error
